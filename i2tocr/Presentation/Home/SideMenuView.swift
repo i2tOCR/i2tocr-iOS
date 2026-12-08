@@ -10,7 +10,10 @@ import SwiftUI
 struct SideMenuView: View {
     @Binding var isOpen: Bool
     @Binding var ocrMode: OCRMode
-    @State private var showComingSoonAlert = false
+    @State private var showsCloudKeySettings = false
+    @State private var hasCloudKey = false
+    @State private var cloudKey = ""
+    @State private var cloudKeyError: String?
 
     var body: some View {
         ZStack(alignment: .trailing) {
@@ -34,9 +37,7 @@ struct SideMenuView: View {
         }
         .animation(.spring(duration: 0.4, bounce: 0.1), value: isOpen)
         .environment(\.layoutDirection, .rightToLeft)
-        .alert("Coming Soon", isPresented: $showComingSoonAlert) {
-            Button("Ok") { }
-        }
+        .sheet(isPresented: $showsCloudKeySettings) { cloudKeySettings }
     }
 
     private var menuPanel: some View {
@@ -51,7 +52,7 @@ struct SideMenuView: View {
                     .font(TLFont.display(22))
                     .foregroundStyle(Color.tlText)
 
-                Text("Setting")
+                Text("Settings")
                     .font(TLFont.body(13))
                     .foregroundStyle(Color.tlTextSecondary)
             }
@@ -66,7 +67,7 @@ struct SideMenuView: View {
 
             // OCR Mode Section
             VStack(alignment: .leading, spacing: 12) {
-                Text("Chosse How to OCR")
+                Text("OCR engine")
                     .font(TLFont.body(12))
                     .foregroundStyle(Color.tlTextSecondary)
                     .tracking(1)
@@ -75,19 +76,26 @@ struct SideMenuView: View {
                 ForEach(OCRMode.allCases, id: \.self) { mode in
                     OCRModeRow(
                         mode: mode,
-                        isSelected: ocrMode == mode,
-                        isComingSoon: mode == .server
+                        isSelected: ocrMode == mode
                     ) {
-                        guard mode != .server else {
-                            showComingSoonAlert = true
-                            return
+                        if mode == .server {
+                            readCloudKeyStatus()
+                            if !hasCloudKey {
+                                showsCloudKeySettings = true
+                                return
+                            }
                         }
-
-                        withAnimation(.spring(duration: 0.3)) {
-                            ocrMode = mode
-                        }
+                        selectMode(mode)
                     }
                 }
+
+                Button("Cloud OCR API key") {
+                    readCloudKeyStatus()
+                    showsCloudKeySettings = true
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(Color.tlPrimaryLight)
+                .padding(.horizontal, 24)
             }
 
             Spacer()
@@ -104,6 +112,78 @@ struct SideMenuView: View {
         .ignoresSafeArea()
     }
 
+    private var cloudKeySettings: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    SecureField(hasCloudKey ? "New API key" : "API key", text: $cloudKey)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .privacySensitive()
+                } footer: {
+                    Text("Cloud OCR sends images to ocr.bardouei.space. The API key is stored in this device’s Keychain.")
+                }
+
+                if let cloudKeyError {
+                    Text(cloudKeyError)
+                        .foregroundStyle(.red)
+                }
+
+                if hasCloudKey {
+                    Button("Remove API key", role: .destructive) {
+                        do {
+                            try OCRCloudKeychain.remove()
+                            selectMode(.vision)
+                            showsCloudKeySettings = false
+                        } catch {
+                            cloudKeyError = error.localizedDescription
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Cloud OCR")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { showsCloudKeySettings = false }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") {
+                        do {
+                            try OCRCloudKeychain.save(cloudKey)
+                            selectMode(.server)
+                            showsCloudKeySettings = false
+                        } catch {
+                            cloudKeyError = error.localizedDescription
+                        }
+                    }
+                    .disabled(cloudKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
+            .onDisappear {
+                cloudKey = ""
+                cloudKeyError = nil
+            }
+        }
+        .environment(\.layoutDirection, .leftToRight)
+    }
+
+    private func readCloudKeyStatus() {
+        do {
+            hasCloudKey = try OCRCloudKeychain.read() != nil
+            cloudKeyError = nil
+        } catch {
+            hasCloudKey = false
+            cloudKeyError = error.localizedDescription
+        }
+    }
+
+    private func selectMode(_ mode: OCRMode) {
+        withAnimation(.spring(duration: 0.3)) {
+            ocrMode = mode
+        }
+    }
+
     private func close() {
         withAnimation(.spring(duration: 0.4)) {
             isOpen = false
@@ -115,7 +195,6 @@ struct SideMenuView: View {
 struct OCRModeRow: View {
     let mode: OCRMode
     let isSelected: Bool
-    let isComingSoon: Bool
     let action: () -> Void
 
     var body: some View {
@@ -136,21 +215,14 @@ struct OCRModeRow: View {
                         .font(TLFont.heading(15))
                         .foregroundStyle(isSelected ? Color.tlText : Color.tlTextSecondary)
 
-                    Text(mode == .vision ? "Vision" : "OCR")
+                    Text(mode == .vision ? "On device" : "Server")
                         .font(TLFont.body(12))
                         .foregroundStyle(Color.tlTextSecondary.opacity(0.7))
                 }
 
                 Spacer()
 
-                if isComingSoon {
-                    Text("Coming Soon")
-                        .font(TLFont.body(10))
-                        .foregroundStyle(Color.tlTextSecondary)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(Color.tlSurface2, in: Capsule())
-                } else if isSelected {
+                if isSelected {
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundStyle(Color.tlPrimary)
                         .font(.system(size: 18))
@@ -158,7 +230,6 @@ struct OCRModeRow: View {
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 10)
-            .opacity(isComingSoon ? 0.55 : 1)
         }
         .buttonStyle(.plain)
     }

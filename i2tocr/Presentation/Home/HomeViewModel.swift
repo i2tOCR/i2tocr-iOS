@@ -16,7 +16,7 @@ enum OCRMode: String, CaseIterable {
     var label: String {
         switch self {
         case .vision: return "Vision AI"
-        case .server: return "OCR"
+        case .server: return "Cloud OCR"
         }
     }
 
