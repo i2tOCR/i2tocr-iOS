@@ -1,15 +1,10 @@
-//
-//  RootView.swift
-//  i2tocr
-//
-//  Created by baner on 5/14/26.
-//
-
 import SwiftUI
 
 struct RootView: View {
-    @EnvironmentObject var router: AppRouter
-    
+    @EnvironmentObject private var router: AppRouter
+    let homeViewModel: HomeViewModel
+    let authenticator: any DeviceAuthenticating
+
     var body: some View {
         ZStack {
             switch router.currentRoute {
@@ -17,14 +12,11 @@ struct RootView: View {
                 OnboardingView()
                     .transition(.opacity)
             case .biometricAuth:
-                BiometricAuthView()
+                BiometricAuthView(authenticator: authenticator)
                     .transition(.opacity)
             case .home:
-                HomeView()
-                    .transition(.asymmetric(
-                        insertion: .move(edge: .trailing),
-                        removal: .opacity
-                    ))
+                HomeView(viewModel: homeViewModel)
+                    .transition(.asymmetric(insertion: .move(edge: .trailing), removal: .opacity))
             }
         }
         .animation(.easeInOut(duration: 0.4), value: router.currentRoute)

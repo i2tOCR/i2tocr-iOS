@@ -1,17 +1,10 @@
-//
-//  SceneDelegate.swift
-//  i2tocr-iOS
-//
-//  Created by bardouei on 7/12/24.
-//
-
-import UIKit
+import LocalAuthentication
 import SwiftUI
-import SwiftData
+import UIKit
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
-
     var window: UIWindow?
+    private var router: AppRouter?
 
     func scene(
         _ scene: UIScene,
@@ -19,26 +12,61 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         options connectionOptions: UIScene.ConnectionOptions
     ) {
         guard let windowScene = scene as? UIWindowScene else { return }
-
-        let container = DIContainer.shared
-        let router = AppState.shared.router
-        
-        print("🔵 SceneDelegate - Current route: \(router.currentRoute)")
-
-        let rootView = RootView()
-            .environmentObject(container)
-            .environmentObject(router)
-            .modelContainer(container.modelContainer)
-
         let window = UIWindow(windowScene: windowScene)
-        window.rootViewController = UIHostingController(rootView: rootView)
         self.window = window
+
+        do {
+            var router = AppRouter()
+            var authenticator: any DeviceAuthenticating = LocalDeviceAuthenticator()
+            var inMemory = false
+            #if DEBUG
+            let arguments = ProcessInfo.processInfo.arguments
+            if arguments.contains("--ui-testing") {
+                inMemory = true
+                router = AppRouter(
+                    defaults: UserDefaults(suiteName: "i2tocr-ui-tests") ?? .standard,
+                    initialRoute: arguments.contains("--ui-home") ? .home : .onboarding
+                )
+                authenticator = UITestAuthenticator()
+            }
+            #endif
+            self.router = router
+            if let url = connectionOptions.urlContexts.first?.url {
+                router.openImage(url)
+            }
+
+            let container = try DIContainer(inMemory: inMemory)
+            #if DEBUG
+            if inMemory && arguments.contains("--ui-history") {
+                container.modelContainer.mainContext.insert(OCRItemModel(
+                    extractedText: "Sample OCR text", ocrType: OCRItem.OCRType.vision.rawValue
+                ))
+                try container.modelContainer.mainContext.save()
+            }
+            #endif
+            let rootView = RootView(homeViewModel: container.homeViewModel, authenticator: authenticator)
+                .environmentObject(router)
+            window.rootViewController = UIHostingController(rootView: rootView)
+        } catch {
+            window.rootViewController = UIHostingController(rootView: ContentUnavailableView(
+                "Couldn’t open scan history",
+                systemImage: "exclamationmark.triangle",
+                description: Text("Close and reopen the app to try again.")
+            ))
+        }
         window.makeKeyAndVisible()
     }
 
-    func sceneDidDisconnect(_ scene: UIScene) {}
-    func sceneDidBecomeActive(_ scene: UIScene) {}
-    func sceneWillResignActive(_ scene: UIScene) {}
-    func sceneWillEnterForeground(_ scene: UIScene) {}
-    func sceneDidEnterBackground(_ scene: UIScene) {}
+    func scene(_ scene: UIScene, openURLContexts contexts: Set<UIOpenURLContext>) {
+        if let url = contexts.first?.url {
+            router?.openImage(url)
+        }
+    }
 }
+
+#if DEBUG
+private struct UITestAuthenticator: DeviceAuthenticating {
+    let biometricType = LABiometryType.none
+    func authenticate() async throws {}
+}
+#endif

@@ -1,138 +1,96 @@
-//
-//  BiometricAuthView.swift
-//  i2tocr
-//
-//  Created by baner on 5/14/26.
-//
-
+import LocalAuthentication
 import SwiftUI
-@preconcurrency import LocalAuthentication
 
-// MARK: - ViewModel
 @MainActor
-final class BiometricAuthViewModel: ObservableObject {
-    @Published var isAuthenticating = false
-    @Published var authError: String?
-    @Published var biometricType: LABiometryType = .none
-    @Published var showRetryButton = false
+protocol DeviceAuthenticating {
+    var biometricType: LABiometryType { get }
+    func authenticate() async throws
+}
 
-    private let context = LAContext()
-
-    init() {
-        detectBiometricType()
+struct LocalDeviceAuthenticator: DeviceAuthenticating {
+    var biometricType: LABiometryType {
+        let context = LAContext()
+        guard context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil) else {
+            return .none
+        }
+        return context.biometryType
     }
 
-    private func detectBiometricType() {
-        var error: NSError?
-        if context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error) {
-            biometricType = context.biometryType
+    func authenticate() async throws {
+        let context = LAContext()
+        let success = try await withTaskCancellationHandler {
+            try await context.evaluatePolicy(
+                .deviceOwnerAuthentication, localizedReason: "Verify your identity to open your scans"
+            )
+        } onCancel: {
+            context.invalidate()
         }
+        guard success else { throw LAError(.authenticationFailed) }
+    }
+}
+
+@MainActor
+final class BiometricAuthViewModel: ObservableObject {
+    @Published private(set) var isAuthenticating = false
+    @Published private(set) var authError: String?
+    @Published private(set) var showRetryButton = false
+    private let authenticator: any DeviceAuthenticating
+
+    init(authenticator: any DeviceAuthenticating) {
+        self.authenticator = authenticator
     }
 
     var biometricIconName: String {
-        switch biometricType {
-        case .faceID:   return "faceid"
-        case .touchID:  return "touchid"
-        default:        return "lock.shield.fill"
+        switch authenticator.biometricType {
+        case .faceID: return "faceid"
+        case .touchID: return "touchid"
+        default: return "lock.shield.fill"
         }
     }
 
     var biometricLabel: String {
-        switch biometricType {
-        case .faceID:  return "Face ID"
+        switch authenticator.biometricType {
+        case .faceID: return "Face ID"
         case .touchID: return "Touch ID"
-        default:       return "Password"
+        default: return "device passcode"
         }
     }
 
-    func startAuthentication(onSuccess: @escaping @MainActor () -> Void) {
+    func startAuthentication() async -> Bool {
+        guard !isAuthenticating else { return false }
         isAuthenticating = true
         authError = nil
         showRetryButton = false
-
-        let freshContext = LAContext()
-        var error: NSError?
-
-        if freshContext.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error) {
-            authenticateWithBiometrics(context: freshContext, onSuccess: onSuccess)
-        } else {
-            authenticateWithPasscode(context: freshContext, onSuccess: onSuccess)
-        }
-    }
-
-    private func authenticateWithBiometrics(context: LAContext, onSuccess: @escaping @MainActor () -> Void) {
-        let reason = "Please verify your identity to access the app"
-
-        context.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: reason) { [weak self] success, error in
-            Task { @MainActor [weak self] in
-                self?.isAuthenticating = false
-                if success {
-                    onSuccess()
-                } else if let error = error as? LAError {
-                    self?.handleBiometricError(error, context: context, onSuccess: onSuccess)
-                } else {
-                    self?.authenticateWithPasscode(context: context, onSuccess: onSuccess)
-                }
+        defer { isAuthenticating = false }
+        do {
+            try await authenticator.authenticate()
+            try Task.checkCancellation()
+            return true
+        } catch {
+            guard !Task.isCancelled else { return false }
+            switch (error as? LAError)?.code {
+            case .passcodeNotSet:
+                authError = "Set a device passcode in Settings to unlock your scans."
+            case .userCancel, .systemCancel, .appCancel:
+                authError = "Authentication cancelled."
+            default:
+                authError = "Authentication failed. Please try again."
             }
-        }
-    }
-
-    private func authenticateWithPasscode(context: LAContext, onSuccess: @escaping @MainActor () -> Void) {
-        let reason = "Please enter your device passcode to access the app"
-        
-        context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason) { [weak self] success, error in
-            DispatchQueue.main.async {
-                self?.isAuthenticating = false
-                if success {
-                    print("🟢 Passcode authentication SUCCESS")
-                    Task { @MainActor in
-                        onSuccess()
-                    }
-                } else {
-                    print("🟢 Passcode authentication FAILED")
-                    self?.authError = "Authentication failed"
-                    self?.showRetryButton = true
-                }
-            }
-        }
-    }
-
-    private func handleBiometricError(_ error: LAError, context: LAContext, onSuccess: @escaping @MainActor () -> Void) {
-        switch error.code {
-        case .userCancel, .systemCancel, .appCancel:
-            authError = "Authentication cancelled"
             showRetryButton = true
-
-        case .userFallback:
-            authenticateWithPasscode(context: context, onSuccess: onSuccess)
-
-        case .authenticationFailed:
-            authError = "Authentication failed. Please try again"
-            showRetryButton = true
-
-        case .biometryLockout:
-            authError = "Biometric lockout activated. Use your device passcode"
-            authenticateWithPasscode(context: context, onSuccess: onSuccess)
-
-        case .biometryNotAvailable, .biometryNotEnrolled:
-            authenticateWithPasscode(context: context, onSuccess: onSuccess)
-
-        case .passcodeNotSet:
-            authError = "Device passcode not set. Please set a passcode in settings"
-            showRetryButton = false
-
-        default:
-            authenticateWithPasscode(context: context, onSuccess: onSuccess)
+            return false
         }
     }
 }
 
-// MARK: - View
 struct BiometricAuthView: View {
-    @StateObject private var viewModel = BiometricAuthViewModel()
+    @StateObject private var viewModel: BiometricAuthViewModel
     @EnvironmentObject var router: AppRouter
     @State private var pulseAnimation = false
     @State private var iconScale = false
+
+    init(authenticator: any DeviceAuthenticating) {
+        _viewModel = StateObject(wrappedValue: BiometricAuthViewModel(authenticator: authenticator))
+    }
 
     var body: some View {
         ZStack {
@@ -256,9 +214,7 @@ struct BiometricAuthView: View {
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
                             iconScale = false
                         }
-                        viewModel.startAuthentication {
-                            router.authenticationSuccess()
-                        }
+                        Task { await authenticate() }
                     } label: {
                         Label("Try Again", systemImage: "arrow.clockwise")
                     }
@@ -270,12 +226,16 @@ struct BiometricAuthView: View {
             }
         }
         .environment(\.layoutDirection, .rightToLeft)
-        .onAppear {
-            pulseAnimation = true
-            Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(600))
-                viewModel.startAuthentication { router.authenticationSuccess() }
-            }
+        .onAppear { pulseAnimation = true }
+        .task {
+            try? await Task.sleep(for: .milliseconds(600))
+            if !Task.isCancelled { await authenticate() }
+        }
+    }
+
+    private func authenticate() async {
+        if await viewModel.startAuthentication() {
+            router.authenticationSuccess()
         }
     }
 }

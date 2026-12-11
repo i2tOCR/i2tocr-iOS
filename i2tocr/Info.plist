@@ -86,24 +86,5 @@
         </dict>
     </dict>
     
-    <!-- ========== SUPPORTED DOCUMENT TYPES ========== -->
-    <key>UTImportedTypeDeclarations</key>
-    <array>
-        <dict>
-            <key>UTTypeIdentifier</key>
-            <string>public.image</string>
-            <key>UTTypeTagSpecification</key>
-            <dict>
-                <key>public.filename-extension</key>
-                <array>
-                    <string>jpg</string>
-                    <string>jpeg</string>
-                    <string>png</string>
-                    <string>heic</string>
-                    <string>heif</string>
-                </array>
-            </dict>
-        </dict>
-    </array>
 </dict>
 </plist>

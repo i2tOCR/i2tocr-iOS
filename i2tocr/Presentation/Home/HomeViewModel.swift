@@ -1,18 +1,7 @@
-//
-//  HomeViewModel.swift
-//  i2tocr
-//
-//  Created by baner on 5/14/26.
-//
-
-import SwiftUI
 import PhotosUI
-import PDFKit
+import SwiftUI
 
-enum OCRMode: String, CaseIterable {
-    case vision = "vision"
-    case server = "server"
-
+extension OCRItem.OCRType {
     var label: String {
         switch self {
         case .vision: return "Vision AI"
@@ -28,114 +17,95 @@ enum OCRMode: String, CaseIterable {
     }
 }
 
-enum ImageSourceType {
-    case camera, photoLibrary, file
-}
-
 @MainActor
 final class HomeViewModel: ObservableObject {
-    // MARK: - Published State
-    @Published var items: [OCRItem] = []
-    @Published var isLoading = false
+    @Published private(set) var items: [OCRItem] = []
+    @Published private(set) var isLoading = false
     @Published var errorMessage: String?
-    @Published var ocrMode: OCRMode = .vision
+    @Published var ocrMode: OCRItem.OCRType = .vision
     @Published var showSideMenu = false
-    @Published var showSourcePicker = false
     @Published var showImagePicker = false
-    @Published var imageSourceType: ImageSourceType = .photoLibrary
+    @Published var showFilePicker = false
     @Published var selectedPhotoItem: PhotosPickerItem?
     @Published var navigateToDetail: OCRItem?
-    
-    @Published var showFilePicker = false
-    @Published var selectedFileURL: URL?
 
-    // MARK: - Dependencies
     private let extractTextUseCase: ExtractTextUseCase
     private let saveOCRItemUseCase: SaveOCRItemUseCase
     private let fetchAllItemsUseCase: FetchAllItemsUseCase
     private let deleteItemUseCase: DeleteItemUseCase
+    private var historyRevision = 0
 
-    init(container: DIContainer) {
-        self.extractTextUseCase  = container.extractTextUseCase
-        self.saveOCRItemUseCase  = container.saveOCRItemUseCase
-        self.fetchAllItemsUseCase = container.fetchAllItemsUseCase
-        self.deleteItemUseCase   = container.deleteItemUseCase
+    init(service: any OCRServiceProtocol, repository: any OCRRepositoryProtocol) {
+        extractTextUseCase = ExtractTextUseCase(ocrService: service)
+        saveOCRItemUseCase = SaveOCRItemUseCase(repository: repository)
+        fetchAllItemsUseCase = FetchAllItemsUseCase(repository: repository)
+        deleteItemUseCase = DeleteItemUseCase(repository: repository)
     }
 
-    // MARK: - Load Items
     func loadItems() async {
+        let revision = historyRevision
         do {
-            items = try await fetchAllItemsUseCase.execute()
+            let savedItems = try await fetchAllItemsUseCase.execute()
+            guard revision == historyRevision, !Task.isCancelled else { return }
+            items = savedItems
         } catch {
-            errorMessage = error.localizedDescription
-        }
-    }
-    
-    func processSelectedFile(_ url: URL?) async {
-        guard let url else { return }
-        isLoading = true
-        errorMessage = nil
-        imageSourceType = .file
-        
-        do {
-            // Check if file is an image
-            let imageData = try Data(contentsOf: url)
-            guard let image = UIImage(data: imageData) else {
-                throw OCRError.imageConversionFailed
-            }
-            
-            await processImage(image)
-        } catch {
-            isLoading = false
-            errorMessage = error.localizedDescription
+            if !Task.isCancelled { errorMessage = error.localizedDescription }
         }
     }
 
-    // MARK: - Process Selected Photo
-    func processSelectedPhoto(_ item: PhotosPickerItem?) async {
-        guard let item else { return }
-        isLoading = true
-        errorMessage = nil
-        imageSourceType = .photoLibrary
+    func processSelectedFile(_ url: URL) async {
+        await process {
+            let data = try await Task.detached(priority: .userInitiated) {
+                let hasAccess = url.startAccessingSecurityScopedResource()
+                defer { if hasAccess { url.stopAccessingSecurityScopedResource() } }
+                return try Data(contentsOf: url)
+            }.value
+            guard let image = UIImage(data: data) else { throw OCRError.imageConversionFailed }
+            return image
+        }
+    }
 
-        do {
+    func processSelectedPhoto(_ item: PhotosPickerItem) async {
+        await process {
             guard let data = try await item.loadTransferable(type: Data.self),
                   let image = UIImage(data: data) else {
                 throw OCRError.imageConversionFailed
             }
-            await processImage(image)
-        } catch {
-            isLoading = false
-            errorMessage = error.localizedDescription
+            return image
         }
     }
 
-    // MARK: - Process Camera Image
     func processCameraImage(_ image: UIImage) async {
+        await process { image }
+    }
+
+    private func process(_ getImage: () async throws -> UIImage) async {
+        guard !isLoading else { return }
         isLoading = true
         errorMessage = nil
-        imageSourceType = .camera 
-        await processImage(image)
-    }
+        let mode = ocrMode
+        defer { isLoading = false }
 
-    private func processImage(_ image: UIImage) async {
         do {
-            let type = OCRItem.OCRType(rawValue: ocrMode.rawValue) ?? .vision
-            let text = try await extractTextUseCase.execute(image: image, type: type)
-            let newItem = try await saveOCRItemUseCase.execute(text: text, image: image, type: type)
-            items.insert(newItem, at: 0)
-            isLoading = false
+            let image = try await getImage()
+            try Task.checkCancellation()
+            let text = try await extractTextUseCase.execute(image: image, type: mode)
+            try Task.checkCancellation()
+            let newItem = try await saveOCRItemUseCase.execute(text: text, image: image, type: mode)
+            historyRevision += 1
+            if !items.contains(where: { $0.id == newItem.id }) {
+                items.insert(newItem, at: 0)
+            }
             navigateToDetail = newItem
         } catch {
-            isLoading = false
-            errorMessage = error.localizedDescription
+            if !Task.isCancelled { errorMessage = error.localizedDescription }
         }
     }
 
-    // MARK: - Delete
     func deleteItem(_ item: OCRItem) async {
         do {
             try await deleteItemUseCase.execute(id: item.id)
+            historyRevision += 1
             items.removeAll { $0.id == item.id }
         } catch {
             errorMessage = error.localizedDescription

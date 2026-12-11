@@ -41,8 +41,8 @@ final class OnboardingViewModel: ObservableObject {
             systemIcon: "server.rack",
             iconColor: Color(hex: "#FD79A8"),
             title: "Cloud OCR",
-            subtitle: "High Accuracy",
-            description: "Extract even handwritten notes and complex texts with exceptional accuracy using advanced OCR server"
+            subtitle: "Coming Soon",
+            description: "Cloud-based text recognition is planned for a future release."
         )
     ]
 
@@ -148,6 +148,7 @@ struct OnboardingView: View {
                         }
                     }
                     .buttonStyle(PrimaryButtonStyle())
+                    .accessibilityIdentifier("onboarding-next")
                     .padding(.horizontal, 32)
                 }
                 .padding(.bottom, 48)

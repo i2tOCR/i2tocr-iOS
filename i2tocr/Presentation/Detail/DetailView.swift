@@ -28,23 +28,11 @@ final class DetailViewModel: ObservableObject {
             }
         }
     }
-
-    func shareText() {
-        let activityVC = UIActivityViewController(
-            activityItems: [item.extractedText],
-            applicationActivities: nil
-        )
-        if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-           let rootVC = windowScene.windows.first?.rootViewController {
-            rootVC.present(activityVC, animated: true)
-        }
-    }
 }
 
 struct DetailView: View {
     let item: OCRItem
     @StateObject private var viewModel: DetailViewModel
-    @Environment(\.dismiss) private var dismiss
     @State private var imageScale: CGFloat = 1.0
     @State private var showFullImage = false
 
@@ -93,13 +81,13 @@ struct DetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .navigationTitle("Extracted Text")
         .toolbar {
-            ToolbarItem(placement: .navigationBarLeading) {
-                Button {
-                    viewModel.shareText()
-                } label: {
-                    Image(systemName: "square.and.arrow.up")
+            ToolbarItem(placement: .topBarTrailing) {
+                ShareLink(item: item.extractedText) {
+                    Label("Share text", systemImage: "square.and.arrow.up")
+                        .labelStyle(.iconOnly)
                         .foregroundStyle(Color.tlPrimaryLight)
                 }
+                .accessibilityIdentifier("share-ocr-text")
             }
         }
         .environment(\.layoutDirection, .rightToLeft)
@@ -196,6 +184,7 @@ struct DetailView: View {
                     )
                 }
                 .buttonStyle(.plain)
+                .accessibilityIdentifier("copy-ocr-text")
             }
 
             // Text content

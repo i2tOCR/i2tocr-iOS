@@ -1,46 +1,18 @@
-//
-//  DI.swift
-//  i2tocr
-//
-//  Created by baner on 5/14/26.
-//
-
-import Foundation
 import SwiftData
 
 @MainActor
-final class DIContainer: ObservableObject {
-    static let shared = DIContainer()
-
+final class DIContainer {
     let modelContainer: ModelContainer
-    private let ocrService: any OCRServiceProtocol
+    let homeViewModel: HomeViewModel
 
-    // Use Cases
-    let extractTextUseCase: ExtractTextUseCase
-    let saveOCRItemUseCase: SaveOCRItemUseCase
-    let fetchAllItemsUseCase: FetchAllItemsUseCase
-    let deleteItemUseCase: DeleteItemUseCase
-
-    private init() {
-        // SwiftData container
+    init(inMemory: Bool = false) throws {
         let schema = Schema([OCRItemModel.self])
-        let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
-        do {
-            modelContainer = try ModelContainer(for: schema, configurations: [config])
-        } catch {
-            fatalError("SwiftData ModelContainer ایجاد نشد: \(error)")
-        }
-
-        // Services
-        ocrService = OCRService()
-
-        // Repository
-        let repository = OCRRepository(modelContainer: modelContainer)
-
-        // Use Cases
-        extractTextUseCase = ExtractTextUseCase(ocrService: ocrService)
-        saveOCRItemUseCase = SaveOCRItemUseCase(repository: repository)
-        fetchAllItemsUseCase = FetchAllItemsUseCase(repository: repository)
-        deleteItemUseCase = DeleteItemUseCase(repository: repository)
+        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: inMemory)
+        let container = try ModelContainer(for: schema, configurations: [configuration])
+        modelContainer = container
+        homeViewModel = HomeViewModel(
+            service: OCRService(),
+            repository: OCRRepository(modelContainer: container)
+        )
     }
 }

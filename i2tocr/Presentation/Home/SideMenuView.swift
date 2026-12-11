@@ -9,7 +9,7 @@ import SwiftUI
 
 struct SideMenuView: View {
     @Binding var isOpen: Bool
-    @Binding var ocrMode: OCRMode
+    @Binding var ocrMode: OCRItem.OCRType
     @State private var showComingSoonAlert = false
 
     var body: some View {
@@ -51,7 +51,7 @@ struct SideMenuView: View {
                     .font(TLFont.display(22))
                     .foregroundStyle(Color.tlText)
 
-                Text("Setting")
+                Text("Settings")
                     .font(TLFont.body(13))
                     .foregroundStyle(Color.tlTextSecondary)
             }
@@ -66,13 +66,13 @@ struct SideMenuView: View {
 
             // OCR Mode Section
             VStack(alignment: .leading, spacing: 12) {
-                Text("Chosse How to OCR")
+                Text("OCR engine")
                     .font(TLFont.body(12))
                     .foregroundStyle(Color.tlTextSecondary)
                     .tracking(1)
                     .padding(.horizontal, 24)
 
-                ForEach(OCRMode.allCases, id: \.self) { mode in
+                ForEach(OCRItem.OCRType.allCases, id: \.self) { mode in
                     OCRModeRow(
                         mode: mode,
                         isSelected: ocrMode == mode,
@@ -113,7 +113,7 @@ struct SideMenuView: View {
 
 // MARK: - OCR Mode Row
 struct OCRModeRow: View {
-    let mode: OCRMode
+    let mode: OCRItem.OCRType
     let isSelected: Bool
     let isComingSoon: Bool
     let action: () -> Void
@@ -161,5 +161,7 @@ struct OCRModeRow: View {
             .opacity(isComingSoon ? 0.55 : 1)
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier("ocr-mode-\(mode.rawValue)")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

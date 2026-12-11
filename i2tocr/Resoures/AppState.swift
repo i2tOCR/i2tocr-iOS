@@ -1,21 +1,5 @@
-//
-//  AppState.swift
-//  i2tocr
-//
-//  Created by baner on 5/14/26.
-//
-
 import SwiftUI
-import SwiftData
 
-@MainActor
-final class AppState {
-    static let shared = AppState()
-    let router = AppRouter()
-    private init() {}
-}
-
-// MARK: - App Router
 enum AppRoute: Equatable {
     case onboarding
     case biometricAuth
@@ -24,33 +8,33 @@ enum AppRoute: Equatable {
 
 @MainActor
 final class AppRouter: ObservableObject {
-    @Published var currentRoute: AppRoute
+    @Published private(set) var currentRoute: AppRoute
+    @Published private(set) var pendingImageURL: URL?
+    private let defaults: UserDefaults
 
-    init() {
-        let seen = UserDefaults.standard.bool(forKey: "hasSeenOnboarding")
-        print("🔵 AppRouter init - hasSeenOnboarding: \(seen)")
-        currentRoute = seen ? .biometricAuth : .onboarding
-        print("🔵 Current route set to: \(currentRoute)")
+    init(defaults: UserDefaults = .standard, initialRoute: AppRoute? = nil) {
+        self.defaults = defaults
+        currentRoute = initialRoute ?? (defaults.bool(forKey: "hasSeenOnboarding") ? .biometricAuth : .onboarding)
     }
 
     func finishOnboarding() {
-        print("🔵 finishOnboarding called")
-        UserDefaults.standard.set(true, forKey: "hasSeenOnboarding")
-        DispatchQueue.main.async {
-            withAnimation(.easeInOut(duration: 0.5)) {
-                self.currentRoute = .biometricAuth
-                print("🔵 Route changed to: \(self.currentRoute)")
-            }
-        }
+        guard currentRoute == .onboarding else { return }
+        defaults.set(true, forKey: "hasSeenOnboarding")
+        currentRoute = .biometricAuth
     }
 
     func authenticationSuccess() {
-        print("🔵 authenticationSuccess called - current route: \(currentRoute)")
-        DispatchQueue.main.async {
-            withAnimation(.easeInOut(duration: 0.4)) {
-                self.currentRoute = .home
-                print("🔵 Route changed to: \(self.currentRoute)")
-            }
-        }
+        guard currentRoute == .biometricAuth else { return }
+        currentRoute = .home
+    }
+
+    func openImage(_ url: URL) {
+        pendingImageURL = url
+    }
+
+    func takePendingImage() -> URL? {
+        guard currentRoute == .home else { return nil }
+        defer { pendingImageURL = nil }
+        return pendingImageURL
     }
 }

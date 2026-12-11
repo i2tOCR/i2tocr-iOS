@@ -5,19 +5,18 @@
 //  Created by baner on 5/14/26.
 //
 
-import SwiftUI
+import AVFoundation
 import PhotosUI
+import SwiftUI
 
 struct HomeView: View {
-    @EnvironmentObject var container: DIContainer
+    @EnvironmentObject private var router: AppRouter
     @StateObject private var viewModel: HomeViewModel
-    @State private var cameraImage: UIImage?
     @State private var showCamera = false
     @State private var showFABMenu = false
 
-    init() {
-        // Will be replaced in body using container
-        _viewModel = StateObject(wrappedValue: HomeViewModel(container: DIContainer.shared))
+    init(viewModel: HomeViewModel) {
+        _viewModel = StateObject(wrappedValue: viewModel)
     }
 
     private let columns = [
@@ -43,11 +42,6 @@ struct HomeView: View {
                     }
                 }
 
-                // Loading overlay
-                if viewModel.isLoading {
-                    loadingOverlay
-                }
-
                 // FAB
                 fabButton
 
@@ -56,6 +50,10 @@ struct HomeView: View {
                     isOpen: $viewModel.showSideMenu,
                     ocrMode: $viewModel.ocrMode
                 )
+
+                if viewModel.isLoading {
+                    loadingOverlay
+                }
             }
             .environment(\.layoutDirection, .rightToLeft)
             .task { await viewModel.loadItems() }
@@ -80,7 +78,6 @@ struct HomeView: View {
                 selection: $viewModel.selectedPhotoItem,
                 matching: .images
             )
-            // Add this modifier to HomeView body (after .photosPicker)
             .fileImporter(
                 isPresented: $viewModel.showFilePicker,
                 allowedContentTypes: [.image],
@@ -95,8 +92,14 @@ struct HomeView: View {
                 }
             }
             .onChange(of: viewModel.selectedPhotoItem) { _, newItem in
-                Task { await viewModel.processSelectedPhoto(newItem) }
+                guard let newItem else { return }
+                Task {
+                    await viewModel.processSelectedPhoto(newItem)
+                    if viewModel.selectedPhotoItem == newItem { viewModel.selectedPhotoItem = nil }
+                }
             }
+            .onChange(of: router.pendingImageURL, initial: true) { _, _ in importPendingImage() }
+            .onChange(of: viewModel.isLoading) { _, _ in importPendingImage() }
             .navigationDestination(isPresented: Binding(
                 get: { viewModel.navigateToDetail != nil },
                 set: { if !$0 { viewModel.navigateToDetail = nil } }
@@ -105,6 +108,34 @@ struct HomeView: View {
                     DetailView(item: item)
                 }
             }
+        }
+    }
+
+    private func importPendingImage() {
+        guard !viewModel.isLoading, let url = router.takePendingImage() else { return }
+        Task { await viewModel.processSelectedFile(url) }
+    }
+
+    private func openCamera() {
+        guard UIImagePickerController.isSourceTypeAvailable(.camera) else {
+            viewModel.errorMessage = OCRError.cameraUnavailable.localizedDescription
+            return
+        }
+        switch AVCaptureDevice.authorizationStatus(for: .video) {
+        case .authorized:
+            showCamera = true
+        case .notDetermined:
+            Task {
+                if await AVCaptureDevice.requestAccess(for: .video) {
+                    showCamera = true
+                } else {
+                    viewModel.errorMessage = OCRError.cameraAccessDenied.localizedDescription
+                }
+            }
+        case .denied, .restricted:
+            viewModel.errorMessage = OCRError.cameraAccessDenied.localizedDescription
+        @unknown default:
+            viewModel.errorMessage = OCRError.cameraUnavailable.localizedDescription
         }
     }
 
@@ -126,6 +157,8 @@ struct HomeView: View {
                         .foregroundStyle(Color.tlText)
                 }
             }
+            .accessibilityLabel("Open OCR settings")
+            .accessibilityIdentifier("ocr-settings")
 
             Spacer()
 
@@ -164,17 +197,20 @@ struct HomeView: View {
         ScrollView {
             LazyVGrid(columns: columns, spacing: 12) {
                 ForEach(viewModel.items) { item in
-                    OCRGridItemView(item: item)
-                        .onTapGesture {
-                            viewModel.navigateToDetail = item
+                    Button {
+                        viewModel.navigateToDetail = item
+                    } label: {
+                        OCRGridItemView(item: item)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("ocr-history-item")
+                    .contextMenu {
+                        Button(role: .destructive) {
+                            Task { await viewModel.deleteItem(item) }
+                        } label: {
+                            Label("Delete", systemImage: "trash")
                         }
-                        .contextMenu {
-                            Button(role: .destructive) {
-                                Task { await viewModel.deleteItem(item) }
-                            } label: {
-                                Label("Delete", systemImage: "trash")
-                            }
-                        }
+                    }
                 }
             }
             .padding(.horizontal, 16)
@@ -193,11 +229,11 @@ struct HomeView: View {
                 .foregroundStyle(Color.tlTextSecondary.opacity(0.4))
 
             VStack(spacing: 8) {
-                Text("Not Found")
+                Text("No scans yet")
                     .font(TLFont.heading(18))
                     .foregroundStyle(Color.tlTextSecondary)
 
-                Text("Chosse an image to start")
+                Text("Choose an image to start")
                     .font(TLFont.body(14))
                     .foregroundStyle(Color.tlTextSecondary.opacity(0.6))
                     .multilineTextAlignment(.center)
@@ -227,7 +263,6 @@ struct HomeView: View {
     }
 
     // MARK: - FAB
-    // MARK: - FAB
     private var fabButton: some View {
         VStack {
             Spacer()
@@ -242,7 +277,6 @@ struct HomeView: View {
                                 color: Color(hex: "#FFB347")
                             ) {
                                 showFABMenu = false
-                                // Add file picker logic here
                                 viewModel.showFilePicker = true
                             }
                             
@@ -261,7 +295,7 @@ struct HomeView: View {
                                 color: Color.tlPrimaryLight
                             ) {
                                 showFABMenu = false
-                                showCamera = true
+                                openCamera()
                             }
                         }
                         .padding(.bottom, 80)
@@ -293,6 +327,8 @@ struct HomeView: View {
                                 .animation(.spring(duration: 0.3), value: showFABMenu)
                         }
                     }
+                    .accessibilityLabel(showFABMenu ? "Close image sources" : "Add scan")
+                    .accessibilityIdentifier("add-scan")
                 }
                 .padding(.leading, 24)
                 .padding(.bottom, 40)
