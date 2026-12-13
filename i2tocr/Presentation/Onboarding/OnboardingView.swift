@@ -42,7 +42,7 @@ final class OnboardingViewModel: ObservableObject {
             iconColor: Color(hex: "#FD79A8"),
             title: "Cloud OCR",
             subtitle: "Server Processing",
-            description: "Add your API key in Settings to use cloud OCR for Persian and English text. Cloud scans send the image to the OCR server."
+            description: "Select Cloud OCR to send an image to the I2TOCR server and extract Persian and English text."
         )
     ]
 

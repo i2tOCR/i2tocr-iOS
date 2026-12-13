@@ -10,10 +10,6 @@ import SwiftUI
 struct SideMenuView: View {
     @Binding var isOpen: Bool
     @Binding var ocrMode: OCRMode
-    @State private var showsCloudKeySettings = false
-    @State private var hasCloudKey = false
-    @State private var cloudKey = ""
-    @State private var cloudKeyError: String?
 
     var body: some View {
         ZStack(alignment: .trailing) {
@@ -37,7 +33,6 @@ struct SideMenuView: View {
         }
         .animation(.spring(duration: 0.4, bounce: 0.1), value: isOpen)
         .environment(\.layoutDirection, .rightToLeft)
-        .sheet(isPresented: $showsCloudKeySettings) { cloudKeySettings }
     }
 
     private var menuPanel: some View {
@@ -78,24 +73,18 @@ struct SideMenuView: View {
                         mode: mode,
                         isSelected: ocrMode == mode
                     ) {
-                        if mode == .server {
-                            readCloudKeyStatus()
-                            if !hasCloudKey {
-                                showsCloudKeySettings = true
-                                return
-                            }
+                        withAnimation(.spring(duration: 0.3)) {
+                            ocrMode = mode
+                            isOpen = false
                         }
-                        selectMode(mode)
                     }
                 }
 
-                Button("Cloud OCR API key") {
-                    readCloudKeyStatus()
-                    showsCloudKeySettings = true
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(Color.tlPrimaryLight)
-                .padding(.horizontal, 24)
+                Text("Cloud OCR sends the selected image to the I2TOCR server for text recognition.")
+                    .font(TLFont.body(12))
+                    .foregroundStyle(Color.tlTextSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 24)
             }
 
             Spacer()
@@ -110,78 +99,6 @@ struct SideMenuView: View {
         .frame(maxHeight: .infinity)
         .background(Color.tlSurface)
         .ignoresSafeArea()
-    }
-
-    private var cloudKeySettings: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    SecureField(hasCloudKey ? "New API key" : "API key", text: $cloudKey)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .privacySensitive()
-                } footer: {
-                    Text("Cloud OCR sends images to ocr.bardouei.space. The API key is stored in this device’s Keychain.")
-                }
-
-                if let cloudKeyError {
-                    Text(cloudKeyError)
-                        .foregroundStyle(.red)
-                }
-
-                if hasCloudKey {
-                    Button("Remove API key", role: .destructive) {
-                        do {
-                            try OCRCloudKeychain.remove()
-                            selectMode(.vision)
-                            showsCloudKeySettings = false
-                        } catch {
-                            cloudKeyError = error.localizedDescription
-                        }
-                    }
-                }
-            }
-            .navigationTitle("Cloud OCR")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { showsCloudKeySettings = false }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
-                        do {
-                            try OCRCloudKeychain.save(cloudKey)
-                            selectMode(.server)
-                            showsCloudKeySettings = false
-                        } catch {
-                            cloudKeyError = error.localizedDescription
-                        }
-                    }
-                    .disabled(cloudKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                }
-            }
-            .onDisappear {
-                cloudKey = ""
-                cloudKeyError = nil
-            }
-        }
-        .environment(\.layoutDirection, .leftToRight)
-    }
-
-    private func readCloudKeyStatus() {
-        do {
-            hasCloudKey = try OCRCloudKeychain.read() != nil
-            cloudKeyError = nil
-        } catch {
-            hasCloudKey = false
-            cloudKeyError = error.localizedDescription
-        }
-    }
-
-    private func selectMode(_ mode: OCRMode) {
-        withAnimation(.spring(duration: 0.3)) {
-            ocrMode = mode
-        }
     }
 
     private func close() {

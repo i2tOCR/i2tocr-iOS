@@ -11,9 +11,7 @@ enum OCRError: LocalizedError {
     case imageConversionFailed
     case imageTooLarge
     case noTextFound
-    case missingCloudKey
-    case invalidCloudKey
-    case cloudKeyUnavailable
+    case cloudUnavailable
     case networkError(String)
     case serverError(String)
 
@@ -22,9 +20,7 @@ enum OCRError: LocalizedError {
         case .imageConversionFailed: return "Image conversion failed."
         case .imageTooLarge: return "Cloud OCR accepts images up to 10 MB."
         case .noTextFound: return "No text found in the image."
-        case .missingCloudKey: return "Add your API key in Settings → Cloud OCR to use the server."
-        case .invalidCloudKey: return "The Cloud OCR API key is invalid. Check it in Settings."
-        case .cloudKeyUnavailable: return "The Cloud OCR API key could not be accessed in Keychain."
+        case .cloudUnavailable: return "Cloud OCR is temporarily unavailable. Try again later or use Vision AI."
         case .networkError(let message): return "Network error: \(message)"
         case .serverError(let message): return "Server error: \(message)"
         }
@@ -32,11 +28,10 @@ enum OCRError: LocalizedError {
 }
 
 enum OCRCloudAPI {
-    static let endpoint = URL(string: "https://ocr.bardouei.space/ocr/sync")!
+    static let endpoint = URL(string: "https://217.179.5.30/i2t/api/ocr/sync")!
     private static let maxImageBytes = 10 * 1024 * 1024
 
-    static func request(imageData: Data, apiKey: String?) throws -> URLRequest {
-        guard let apiKey, !apiKey.isEmpty else { throw OCRError.missingCloudKey }
+    static func request(imageData: Data) throws -> URLRequest {
         guard !imageData.isEmpty else { throw OCRError.imageConversionFailed }
         guard imageData.count <= maxImageBytes else { throw OCRError.imageTooLarge }
 
@@ -45,7 +40,6 @@ enum OCRCloudAPI {
         request.httpMethod = "POST"
         request.timeoutInterval = 90
         request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
-        request.setValue(apiKey, forHTTPHeaderField: "X-API-Key")
 
         var body = Data()
         for (name, value) in [("lang", "fas+eng"), ("config", "--psm 6")] {
@@ -60,7 +54,7 @@ enum OCRCloudAPI {
 
     static func text(from data: Data, response: URLResponse) throws -> String {
         guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
-        if http.statusCode == 401 || http.statusCode == 403 { throw OCRError.invalidCloudKey }
+        if [401, 403, 429, 502, 503, 504].contains(http.statusCode) { throw OCRError.cloudUnavailable }
         if http.statusCode == 413 { throw OCRError.imageTooLarge }
 
         let result = try? JSONDecoder().decode(OCRResponse.self, from: data)
