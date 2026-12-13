@@ -50,9 +50,7 @@ final class OCRService: OCRServiceProtocol {
     }
     
     func extractTextServer(from image: UIImage) async throws -> String {
-        guard let imageData = image.pngData() else { throw OCRError.imageConversionFailed }
-
-        let request = try OCRCloudAPI.request(imageData: imageData)
+        let request = try OCRCloudAPI.request(image: image)
         let (data, response) = try await URLSession.shared.data(for: request)
         return try OCRCloudAPI.text(from: data, response: response)
     }
