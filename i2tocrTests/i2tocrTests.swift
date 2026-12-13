@@ -45,21 +45,27 @@ final class i2tocrTests: XCTestCase {
         }
     }
 
-    func testUppercaseConversion() throws {
-        // 1️⃣ Arrange
-        let input = "hello"
-        let expectedOutput = "HELLO"
-
-        // 2️⃣ Act
-        let result = StringHelper.uppercase(input)
-
-        // 3️⃣ Assert
-        XCTAssertEqual(result, expectedOutput, "uppercase() should convert text to upper case")
+    func testCloudOCRRejectsBlankTextAndUnexpectedResponses() throws {
+        let response = try XCTUnwrap(HTTPURLResponse(url: OCRCloudAPI.endpoint, statusCode: 200, httpVersion: nil, headerFields: nil))
+        let blank = Data(#"{"status":"success","data":{"text":"  "}}"#.utf8)
+        XCTAssertThrowsError(try OCRCloudAPI.text(from: blank, response: response)) { error in
+            guard case OCRError.noTextFound = error else { return XCTFail("Expected a no-text error") }
+        }
+        XCTAssertThrowsError(try OCRCloudAPI.text(from: Data("invalid".utf8), response: response)) { error in
+            guard case OCRError.serverError = error else { return XCTFail("Expected an invalid response error") }
+        }
     }
-}
 
-struct StringHelper {
-    static func uppercase(_ value: String) -> String {
-        return value.uppercased()
+    func testCloudOCRHandlesSizeAndAvailabilityErrors() throws {
+        for code in [403, 429, 502, 503, 504] {
+            let response = try XCTUnwrap(HTTPURLResponse(url: OCRCloudAPI.endpoint, statusCode: code, httpVersion: nil, headerFields: nil))
+            XCTAssertThrowsError(try OCRCloudAPI.text(from: Data(), response: response)) { error in
+                guard case OCRError.cloudUnavailable = error else { return XCTFail("Expected an availability error") }
+            }
+        }
+        let tooLarge = try XCTUnwrap(HTTPURLResponse(url: OCRCloudAPI.endpoint, statusCode: 413, httpVersion: nil, headerFields: nil))
+        XCTAssertThrowsError(try OCRCloudAPI.text(from: Data(), response: tooLarge)) { error in
+            guard case OCRError.imageTooLarge = error else { return XCTFail("Expected a size error") }
+        }
     }
 }

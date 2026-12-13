@@ -9,15 +9,12 @@ import SwiftUI
 import PhotosUI
 
 struct HomeView: View {
-    @EnvironmentObject var container: DIContainer
     @StateObject private var viewModel: HomeViewModel
-    @State private var cameraImage: UIImage?
     @State private var showCamera = false
     @State private var showFABMenu = false
 
-    init() {
-        // Will be replaced in body using container
-        _viewModel = StateObject(wrappedValue: HomeViewModel(container: DIContainer.shared))
+    init(container: DIContainer = .shared) {
+        _viewModel = StateObject(wrappedValue: HomeViewModel(container: container))
     }
 
     private let columns = [
@@ -80,7 +77,6 @@ struct HomeView: View {
                 selection: $viewModel.selectedPhotoItem,
                 matching: .images
             )
-            // Add this modifier to HomeView body (after .photosPicker)
             .fileImporter(
                 isPresented: $viewModel.showFilePicker,
                 allowedContentTypes: [.image],
@@ -95,6 +91,8 @@ struct HomeView: View {
                 }
             }
             .onChange(of: viewModel.selectedPhotoItem) { _, newItem in
+                guard let newItem else { return }
+                viewModel.selectedPhotoItem = nil
                 Task { await viewModel.processSelectedPhoto(newItem) }
             }
             .navigationDestination(isPresented: Binding(
@@ -126,6 +124,7 @@ struct HomeView: View {
                         .foregroundStyle(Color.tlText)
                 }
             }
+            .accessibilityLabel("OCR settings")
 
             Spacer()
 
@@ -193,11 +192,11 @@ struct HomeView: View {
                 .foregroundStyle(Color.tlTextSecondary.opacity(0.4))
 
             VStack(spacing: 8) {
-                Text("Not Found")
+                Text("No scans yet")
                     .font(TLFont.heading(18))
                     .foregroundStyle(Color.tlTextSecondary)
 
-                Text("Chosse an image to start")
+                Text("Choose an image to start")
                     .font(TLFont.body(14))
                     .foregroundStyle(Color.tlTextSecondary.opacity(0.6))
                     .multilineTextAlignment(.center)
@@ -242,7 +241,6 @@ struct HomeView: View {
                                 color: Color(hex: "#FFB347")
                             ) {
                                 showFABMenu = false
-                                // Add file picker logic here
                                 viewModel.showFilePicker = true
                             }
                             
@@ -261,6 +259,10 @@ struct HomeView: View {
                                 color: Color.tlPrimaryLight
                             ) {
                                 showFABMenu = false
+                                guard UIImagePickerController.isSourceTypeAvailable(.camera) else {
+                                    viewModel.errorMessage = "Camera unavailable. Choose an image from Gallery or File."
+                                    return
+                                }
                                 showCamera = true
                             }
                         }
@@ -293,6 +295,7 @@ struct HomeView: View {
                                 .animation(.spring(duration: 0.3), value: showFABMenu)
                         }
                     }
+                    .accessibilityLabel(showFABMenu ? "Close scan options" : "New scan")
                 }
                 .padding(.leading, 24)
                 .padding(.bottom, 40)
@@ -335,6 +338,7 @@ struct FABMenuItem: View {
             }
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(label)
     }
 }
 

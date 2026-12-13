@@ -13,7 +13,6 @@ final class DIContainer: ObservableObject {
     static let shared = DIContainer()
 
     let modelContainer: ModelContainer
-    private let ocrService: any OCRServiceProtocol
 
     // Use Cases
     let extractTextUseCase: ExtractTextUseCase
@@ -21,18 +20,15 @@ final class DIContainer: ObservableObject {
     let fetchAllItemsUseCase: FetchAllItemsUseCase
     let deleteItemUseCase: DeleteItemUseCase
 
-    private init() {
+    init(inMemory: Bool = false, ocrService: any OCRServiceProtocol = OCRService()) {
         // SwiftData container
         let schema = Schema([OCRItemModel.self])
-        let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
+        let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: inMemory)
         do {
             modelContainer = try ModelContainer(for: schema, configurations: [config])
         } catch {
             fatalError("SwiftData ModelContainer ایجاد نشد: \(error)")
         }
-
-        // Services
-        ocrService = OCRService()
 
         // Repository
         let repository = OCRRepository(modelContainer: modelContainer)

@@ -1,41 +1,37 @@
-//
-//  i2tocrUITests.swift
-//  i2tocrUITests
-//
-//  Created by bardouei on 7/12/24.
-//
-
 import XCTest
 
 final class i2tocrUITests: XCTestCase {
-
     override func setUpWithError() throws {
-        // Put setup code here. This method is called before the invocation of each test method in the class.
-
-        // In UI tests it is usually best to stop immediately when a failure occurs.
         continueAfterFailure = false
-
-        // In UI tests it’s important to set the initial state - such as interface orientation - required for your tests before they run. The setUp method is a good place to do this.
     }
 
-    override func tearDownWithError() throws {
-        // Put teardown code here. This method is called after the invocation of each test method in the class.
-    }
-
-    func testExample() throws {
-        // UI tests must launch the application that they test.
+    func testOnboardingDescribesBothEngines() {
         let app = XCUIApplication()
+        app.launchArguments = ["-hasSeenOnboarding", "NO"]
         app.launch()
-
-        // Use XCTAssert and related functions to verify your tests produce the correct results.
+        let next = app.buttons["Next"]
+        XCTAssertTrue(next.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Smart Text Reader"].exists)
+        next.tap()
+        XCTAssertTrue(app.staticTexts["Local Processing"].waitForExistence(timeout: 5))
+        next.tap()
+        XCTAssertTrue(app.buttons["Get Started"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Server Processing"].exists)
     }
 
-    func testLaunchPerformance() throws {
-        if #available(macOS 10.15, iOS 13.0, tvOS 13.0, watchOS 7.0, *) {
-            // This measures how long it takes to launch your application.
-            measure(metrics: [XCTApplicationLaunchMetric()]) {
-                XCUIApplication().launch()
-            }
+    func testReturningUserStartsAtAuthentication() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-hasSeenOnboarding", "YES"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Login to App"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["New scan"].exists)
+    }
+
+    func testLaunchPerformance() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-hasSeenOnboarding", "NO"]
+        measure(metrics: [XCTApplicationLaunchMetric()]) {
+            app.launch()
         }
     }
 }

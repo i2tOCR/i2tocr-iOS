@@ -149,5 +149,7 @@ struct OCRModeRow: View {
             .padding(.vertical, 10)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(mode.label)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

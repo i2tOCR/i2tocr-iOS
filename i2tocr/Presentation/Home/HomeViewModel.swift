@@ -78,8 +78,7 @@ final class HomeViewModel: ObservableObject {
         imageSourceType = .file
         
         do {
-            // Check if file is an image
-            let imageData = try Data(contentsOf: url)
+            let imageData = try readImageData(from: url)
             guard let image = UIImage(data: imageData) else {
                 throw OCRError.imageConversionFailed
             }
@@ -89,6 +88,14 @@ final class HomeViewModel: ObservableObject {
             isLoading = false
             errorMessage = error.localizedDescription
         }
+    }
+
+    private func readImageData(from url: URL) throws -> Data {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer {
+            if scoped { url.stopAccessingSecurityScopedResource() }
+        }
+        return try Data(contentsOf: url)
     }
 
     // MARK: - Process Selected Photo

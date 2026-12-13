@@ -8,9 +8,9 @@
 
 /* Begin PBXBuildFile section */
 		1DE42284303764B2001C14F2 /* AppAssets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1DE42283303764B2001C14F2 /* AppAssets.xcassets */; };
-		265F9F292F0A9ECF00513E35 /* MockDocumentRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 265F9F282F0A9ECC00513E35 /* MockDocumentRepository.swift */; };
-		265F9F2B2F0A9EDE00513E35 /* LoadDocumentsUseCaseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 265F9F2A2F0A9EDC00513E35 /* LoadDocumentsUseCaseTests.swift */; };
-		265F9F2D2F0A9EF500513E35 /* CreateDocumentFromOCRUseCaseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 265F9F2C2F0A9EF300513E35 /* CreateDocumentFromOCRUseCaseTests.swift */; };
+		265F9F292F0A9ECF00513E35 /* HomeViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 265F9F282F0A9ECC00513E35 /* HomeViewModelTests.swift */; };
+		265F9F2B2F0A9EDE00513E35 /* OCRRepositoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 265F9F2A2F0A9EDC00513E35 /* OCRRepositoryTests.swift */; };
+		265F9F2D2F0A9EF500513E35 /* OCRUseCaseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 265F9F2C2F0A9EF300513E35 /* OCRUseCaseTests.swift */; };
 		265F9F302F0AA8A400513E35 /* HomeUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 265F9F2E2F0AA81500513E35 /* HomeUITests.swift */; };
 		26ACFD7E2FB5C5E2009CAE8B /* DI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26ACFD7D2FB5C5E2009CAE8B /* DI.swift */; };
 		26ACFD802FB5C5E8009CAE8B /* Extensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26ACFD7F2FB5C5E7009CAE8B /* Extensions.swift */; };
@@ -58,9 +58,9 @@
 /* Begin PBXFileReference section */
 		1DE4228230374418001C14F2 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		1DE42283303764B2001C14F2 /* AppAssets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = AppAssets.xcassets; sourceTree = "<group>"; };
-		265F9F282F0A9ECC00513E35 /* MockDocumentRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockDocumentRepository.swift; sourceTree = "<group>"; };
-		265F9F2A2F0A9EDC00513E35 /* LoadDocumentsUseCaseTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoadDocumentsUseCaseTests.swift; sourceTree = "<group>"; };
-		265F9F2C2F0A9EF300513E35 /* CreateDocumentFromOCRUseCaseTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreateDocumentFromOCRUseCaseTests.swift; sourceTree = "<group>"; };
+		265F9F282F0A9ECC00513E35 /* HomeViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeViewModelTests.swift; sourceTree = "<group>"; };
+		265F9F2A2F0A9EDC00513E35 /* OCRRepositoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OCRRepositoryTests.swift; sourceTree = "<group>"; };
+		265F9F2C2F0A9EF300513E35 /* OCRUseCaseTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OCRUseCaseTests.swift; sourceTree = "<group>"; };
 		265F9F2E2F0AA81500513E35 /* HomeUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeUITests.swift; sourceTree = "<group>"; };
 		26ACFD7D2FB5C5E2009CAE8B /* DI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DI.swift; sourceTree = "<group>"; };
 		26ACFD7F2FB5C5E7009CAE8B /* Extensions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Extensions.swift; sourceTree = "<group>"; };
@@ -264,9 +264,9 @@
 			isa = PBXGroup;
 			children = (
 				265F9F2E2F0AA81500513E35 /* HomeUITests.swift */,
-				265F9F2C2F0A9EF300513E35 /* CreateDocumentFromOCRUseCaseTests.swift */,
-				265F9F2A2F0A9EDC00513E35 /* LoadDocumentsUseCaseTests.swift */,
-				265F9F282F0A9ECC00513E35 /* MockDocumentRepository.swift */,
+				265F9F2C2F0A9EF300513E35 /* OCRUseCaseTests.swift */,
+				265F9F2A2F0A9EDC00513E35 /* OCRRepositoryTests.swift */,
+				265F9F282F0A9ECC00513E35 /* HomeViewModelTests.swift */,
 				4DA9BF5A2C41874900C5D1F0 /* i2tocrTests.swift */,
 			);
 			path = i2tocrTests;
@@ -441,9 +441,9 @@
 		4DA9BF522C41874900C5D1F0 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			files = (
-				265F9F2B2F0A9EDE00513E35 /* LoadDocumentsUseCaseTests.swift in Sources */,
-				265F9F2D2F0A9EF500513E35 /* CreateDocumentFromOCRUseCaseTests.swift in Sources */,
-				265F9F292F0A9ECF00513E35 /* MockDocumentRepository.swift in Sources */,
+				265F9F2B2F0A9EDE00513E35 /* OCRRepositoryTests.swift in Sources */,
+				265F9F2D2F0A9EF500513E35 /* OCRUseCaseTests.swift in Sources */,
+				265F9F292F0A9ECF00513E35 /* HomeViewModelTests.swift in Sources */,
 				4DA9BF5B2C41874900C5D1F0 /* i2tocrTests.swift in Sources */,
 			);
 		};
@@ -619,8 +619,6 @@
 				INFOPLIST_KEY_CFBundleDisplayName = I2TOCR;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.books";
 				INFOPLIST_KEY_NSCameraUsageDescription = "This app needs camera access to capture select images for OCR processing";
-				INFOPLIST_KEY_NSDocumentsFolderUsageDescription = "";
-				INFOPLIST_KEY_NSFaceIDUsageDescription = "";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "This app needs access to photo library to select images for OCR processing";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
@@ -659,8 +657,6 @@
 				INFOPLIST_KEY_CFBundleDisplayName = I2TOCR;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.books";
 				INFOPLIST_KEY_NSCameraUsageDescription = "This app needs camera access to capture select images for OCR processing";
-				INFOPLIST_KEY_NSDocumentsFolderUsageDescription = "";
-				INFOPLIST_KEY_NSFaceIDUsageDescription = "";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "This app needs access to photo library to select images for OCR processing";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
@@ -693,7 +689,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 629X8QHQXD;
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.5;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.barnik.i2tocrTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -712,7 +708,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 629X8QHQXD;
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.5;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.barnik.i2tocrTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -730,6 +726,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 629X8QHQXD;
 				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.barnik.i2tocrUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -747,6 +744,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 629X8QHQXD;
 				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.barnik.i2tocrUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
