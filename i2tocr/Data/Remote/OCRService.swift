@@ -6,24 +6,9 @@
 //
 
 import Foundation
+import Security
 import SwiftUI
 import Vision
-
-enum OCRError: LocalizedError {
-    case imageConversionFailed
-    case noTextFound
-    case networkError(String)
-    case serverError(String)
-
-    var errorDescription: String? {
-        switch self {
-        case .imageConversionFailed: return "Image conversion failed"
-        case .noTextFound: return "No text found in the image"
-        case .networkError(let msg): return "Network error: \(msg)"
-        case .serverError(let msg): return "Server error: \(msg)"
-        }
-    }
-}
 
 final class OCRService: OCRServiceProtocol {
     
@@ -66,57 +51,63 @@ final class OCRService: OCRServiceProtocol {
     }
     
     func extractTextServer(from image: UIImage) async throws -> String {
-        
-        let url = URL(string: "https://i2tocr.onrender.com/ocr/sync")!
-        let boundary = UUID().uuidString
-        
-        var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.timeoutInterval = 90
-        request.setValue(
-            "multipart/form-data; boundary=\(boundary)",
-            forHTTPHeaderField: "Content-Type"
-        )
-        
-        var body = Data()
-        
-        func append(_ value: String) {
-            body.append(Data(value.utf8))
+        let apiKey = try OCRCloudKeychain.read()
+        guard apiKey != nil else { throw OCRError.missingCloudKey }
+        guard let imageData = image.pngData() else { throw OCRError.imageConversionFailed }
+
+        let request = try OCRCloudAPI.request(imageData: imageData, apiKey: apiKey)
+        let (data, response) = try await URLSession.shared.data(for: request)
+        return try OCRCloudAPI.text(from: data, response: response)
+    }
+}
+
+enum OCRCloudKeychain {
+    private static let service = "space.bardouei.i2tocr.cloud"
+    private static let account = "ocr-api-key"
+
+    private static var query: [String: Any] {
+        [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+        ]
+    }
+
+    static func read() throws -> String? {
+        var request = query
+        request[kSecReturnData as String] = true
+        request[kSecMatchLimit as String] = kSecMatchLimitOne
+        var item: CFTypeRef?
+        let status = SecItemCopyMatching(request as CFDictionary, &item)
+        if status == errSecItemNotFound { return nil }
+        guard status == errSecSuccess, let data = item as? Data,
+              let key = String(data: data, encoding: .utf8) else {
+            throw OCRError.cloudKeyUnavailable
         }
-        
-        append("--\(boundary)\r\n")
-        append("Content-Disposition: form-data; name=\"lang\"\r\n\r\n")
-        append("fas\r\n")
-        
-        append("--\(boundary)\r\n")
-        append("Content-Disposition: form-data; name=\"config\"\r\n\r\n")
-        append("--psm 6\r\n")
-        
-        append("--\(boundary)\r\n")
-        append("Content-Disposition: form-data; name=\"file\"; filename=\"image.jpg\"\r\n")
-        append("Content-Type: image/jpeg\r\n\r\n")
-        body.append(image.pngData()!)
-        append("\r\n--\(boundary)--\r\n")
-        
-        request.httpBody = body
-        
-        let (responseData, response) = try await URLSession.shared.data(for: request)
-        
-        guard let http = response as? HTTPURLResponse,
-              (200...299).contains(http.statusCode) else {
-            throw URLError(.badServerResponse)
+        return key
+    }
+
+    static func save(_ value: String) throws {
+        let key = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !key.isEmpty, key.utf8.allSatisfy({ (33...126).contains($0) }) else {
+            throw OCRError.invalidCloudKey
         }
-        
-        let result = try JSONDecoder().decode(OCRResponse.self, from: responseData)
-        
-        guard result.status == "success", let text = result.data?.text else {
-            throw NSError(
-                domain: "OCR",
-                code: 1,
-                userInfo: [NSLocalizedDescriptionKey: result.detail ?? "OCR failed"]
-            )
+        let data = Data(key.utf8)
+        var item = query
+        item[kSecValueData as String] = data
+        item[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+        let status = SecItemAdd(item as CFDictionary, nil)
+        if status == errSecSuccess { return }
+        guard status == errSecDuplicateItem,
+              SecItemUpdate(query as CFDictionary, [kSecValueData as String: data] as CFDictionary) == errSecSuccess else {
+            throw OCRError.cloudKeyUnavailable
         }
-        
-        return text
+    }
+
+    static func remove() throws {
+        let status = SecItemDelete(query as CFDictionary)
+        guard status == errSecSuccess || status == errSecItemNotFound else {
+            throw OCRError.cloudKeyUnavailable
+        }
     }
 }

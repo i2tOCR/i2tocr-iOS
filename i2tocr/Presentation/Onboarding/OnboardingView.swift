@@ -41,8 +41,8 @@ final class OnboardingViewModel: ObservableObject {
             systemIcon: "server.rack",
             iconColor: Color(hex: "#FD79A8"),
             title: "Cloud OCR",
-            subtitle: "High Accuracy",
-            description: "Extract even handwritten notes and complex texts with exceptional accuracy using advanced OCR server"
+            subtitle: "Server Processing",
+            description: "Add your API key in Settings to use cloud OCR for Persian and English text. Cloud scans send the image to the OCR server."
         )
     ]
 
