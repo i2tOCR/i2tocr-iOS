@@ -15,7 +15,7 @@ final class i2tocrTests: XCTestCase {
         let request = try OCRCloudAPI.request(jpegData: Data("sample".utf8))
         let body = String(decoding: try XCTUnwrap(request.httpBody), as: UTF8.self)
 
-        XCTAssertEqual(request.url?.absoluteString, "https://217.179.5.30/i2t/api/ocr/sync")
+        XCTAssertEqual(request.url?.absoluteString, "https://bardouei.space/i2t/api/ocr/sync")
         XCTAssertEqual(request.httpMethod, "POST")
         XCTAssertNil(request.value(forHTTPHeaderField: "X-API-Key"))
         XCTAssertNil(request.value(forHTTPHeaderField: "Authorization"))

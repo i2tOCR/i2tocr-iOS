@@ -12,15 +12,16 @@ struct HomeView: View {
     @StateObject private var viewModel: HomeViewModel
     @State private var showCamera = false
     @State private var showFABMenu = false
+    @State private var cloudSource: ImageSourceType?
+    @Environment(\.dynamicTypeSize) private var textSize
 
     init(container: DIContainer = .shared) {
         _viewModel = StateObject(wrappedValue: HomeViewModel(container: container))
     }
 
-    private let columns = [
-        GridItem(.flexible(), spacing: 12),
-        GridItem(.flexible(), spacing: 12)
-    ]
+    private var columns: [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: 12), count: textSize.isAccessibilitySize ? 1 : 2)
+    }
     
     var body: some View {
         NavigationStack {
@@ -54,7 +55,6 @@ struct HomeView: View {
                     ocrMode: $viewModel.ocrMode
                 )
             }
-            .environment(\.layoutDirection, .rightToLeft)
             .task { await viewModel.loadItems() }
             .alert("Error", isPresented: .init(
                 get: { viewModel.errorMessage != nil },
@@ -63,6 +63,19 @@ struct HomeView: View {
                 Button("Ok") { viewModel.errorMessage = nil }
             } message: {
                 Text(viewModel.errorMessage ?? "")
+            }
+            .alert("Use Cloud OCR?", isPresented: Binding(
+                get: { cloudSource != nil },
+                set: { if !$0 { cloudSource = nil } }
+            ), presenting: cloudSource) { source in
+                Button("Continue with Cloud OCR") { openPicker(source) }
+                Button("Use on-device OCR") {
+                    viewModel.ocrMode = .vision
+                    openPicker(source)
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: { _ in
+                Text("Cloud OCR uploads the image you choose to the I2TOCR service for text recognition. On-device OCR keeps the image on this device.")
             }
             .sheet(isPresented: $showCamera) {
                 CameraPickerView { image in
@@ -109,7 +122,6 @@ struct HomeView: View {
     // MARK: - Nav Bar
     private var navBar: some View {
         HStack {
-            // Menu button (right side in RTL)
             Button {
                 withAnimation(.spring(duration: 0.4)) {
                     viewModel.showSideMenu = true
@@ -118,7 +130,7 @@ struct HomeView: View {
                 ZStack {
                     Circle()
                         .fill(Color.tlSurface2)
-                        .frame(width: 42, height: 42)
+                        .frame(width: 44, height: 44)
                     Image(systemName: "line.3.horizontal")
                         .font(.system(size: 16, weight: .medium))
                         .foregroundStyle(Color.tlText)
@@ -130,7 +142,7 @@ struct HomeView: View {
 
             VStack(spacing: 2) {
                 Text("I2TOCR")
-                    .font(TLFont.display(20))
+                    .modifier(TLFont.display(20))
                     .foregroundStyle(Color.tlText)
 
                 // OCR Mode badge
@@ -138,7 +150,7 @@ struct HomeView: View {
                     Image(systemName: viewModel.ocrMode.icon)
                         .font(.system(size: 10))
                     Text(viewModel.ocrMode.label)
-                        .font(TLFont.body(11))
+                        .modifier(TLFont.body(11))
                 }
                 .foregroundStyle(Color.tlPrimaryLight)
                 .padding(.horizontal, 8)
@@ -151,7 +163,8 @@ struct HomeView: View {
             // Invisible spacer for balance
             Circle()
                 .fill(Color.clear)
-                .frame(width: 42, height: 42)
+                .frame(width: 44, height: 44)
+                .accessibilityHidden(true)
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 12)
@@ -163,17 +176,19 @@ struct HomeView: View {
         ScrollView {
             LazyVGrid(columns: columns, spacing: 12) {
                 ForEach(viewModel.items) { item in
-                    OCRGridItemView(item: item)
-                        .onTapGesture {
-                            viewModel.navigateToDetail = item
+                    Button {
+                        viewModel.navigateToDetail = item
+                    } label: {
+                        OCRGridItemView(item: item)
+                    }
+                    .buttonStyle(.plain)
+                    .contextMenu {
+                        Button(role: .destructive) {
+                            Task { await viewModel.deleteItem(item) }
+                        } label: {
+                            Label("Delete", systemImage: "trash")
                         }
-                        .contextMenu {
-                            Button(role: .destructive) {
-                                Task { await viewModel.deleteItem(item) }
-                            } label: {
-                                Label("Delete", systemImage: "trash")
-                            }
-                        }
+                    }
                 }
             }
             .padding(.horizontal, 16)
@@ -190,19 +205,36 @@ struct HomeView: View {
             Image(systemName: "doc.viewfinder")
                 .font(.system(size: 60, weight: .ultraLight))
                 .foregroundStyle(Color.tlTextSecondary.opacity(0.4))
+                .accessibilityHidden(true)
 
             VStack(spacing: 8) {
                 Text("No scans yet")
-                    .font(TLFont.heading(18))
+                    .modifier(TLFont.heading(18))
                     .foregroundStyle(Color.tlTextSecondary)
 
                 Text("Choose an image to start")
-                    .font(TLFont.body(14))
-                    .foregroundStyle(Color.tlTextSecondary.opacity(0.6))
+                    .modifier(TLFont.body(14))
+                    .foregroundStyle(Color.tlTextSecondary)
                     .multilineTextAlignment(.center)
             }
 
             Spacer()
+        }
+    }
+
+    private func chooseSource(_ source: ImageSourceType) {
+        showFABMenu = false
+        if viewModel.ocrMode == .server { cloudSource = source }
+        else { openPicker(source) }
+    }
+
+    private func openPicker(_ source: ImageSourceType) {
+        switch source {
+        case .file: viewModel.showFilePicker = true
+        case .photoLibrary: viewModel.showImagePicker = true
+        case .camera:
+            if UIImagePickerController.isSourceTypeAvailable(.camera) { showCamera = true }
+            else { viewModel.errorMessage = "Camera unavailable. Choose an image from Gallery or File." }
         }
     }
 
@@ -217,7 +249,7 @@ struct HomeView: View {
                     .scaleEffect(1.5)
 
                 Text("OCR ...")
-                    .font(TLFont.body(15))
+                    .modifier(TLFont.body(15))
                     .foregroundStyle(Color.tlText)
             }
             .padding(32)
@@ -231,6 +263,7 @@ struct HomeView: View {
         VStack {
             Spacer()
             HStack {
+                Spacer()
                 ZStack(alignment: .bottomTrailing) {
                     // FAB sub-menu
                     if showFABMenu {
@@ -240,8 +273,7 @@ struct HomeView: View {
                                 label: "File",
                                 color: Color(hex: "#FFB347")
                             ) {
-                                showFABMenu = false
-                                viewModel.showFilePicker = true
+                                chooseSource(.file)
                             }
                             
                             FABMenuItem(
@@ -249,8 +281,7 @@ struct HomeView: View {
                                 label: "Gallery",
                                 color: Color.tlAccent
                             ) {
-                                showFABMenu = false
-                                viewModel.showImagePicker = true
+                                chooseSource(.photoLibrary)
                             }
 
                             FABMenuItem(
@@ -258,12 +289,7 @@ struct HomeView: View {
                                 label: "Camera",
                                 color: Color.tlPrimaryLight
                             ) {
-                                showFABMenu = false
-                                guard UIImagePickerController.isSourceTypeAvailable(.camera) else {
-                                    viewModel.errorMessage = "Camera unavailable. Choose an image from Gallery or File."
-                                    return
-                                }
-                                showCamera = true
+                                chooseSource(.camera)
                             }
                         }
                         .padding(.bottom, 80)
@@ -297,10 +323,8 @@ struct HomeView: View {
                     }
                     .accessibilityLabel(showFABMenu ? "Close scan options" : "New scan")
                 }
-                .padding(.leading, 24)
+                .padding(.trailing, 24)
                 .padding(.bottom, 40)
-                
-                Spacer()
             }
         }
     }
@@ -317,7 +341,7 @@ struct FABMenuItem: View {
         Button(action: action) {
             HStack(spacing: 10) {
                 Text(label)
-                    .font(TLFont.body(14))
+                    .modifier(TLFont.body(14))
                     .foregroundStyle(Color.tlText)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
@@ -375,7 +399,7 @@ struct OCRGridItemView: View {
                             Image(systemName: item.ocrType == .vision ? "eye.fill" : "server.rack")
                                 .font(.system(size: 9))
                             Text(item.ocrType == .vision ? "Vision" : "OCR")
-                                .font(TLFont.body(10))
+                                .modifier(TLFont.body(10))
                         }
                         .padding(.horizontal, 7)
                         .padding(.vertical, 4)
@@ -392,13 +416,13 @@ struct OCRGridItemView: View {
             // Text preview
             VStack(alignment: .leading, spacing: 6) {
                 Text(item.extractedText)
-                    .font(TLFont.mono(12))
+                    .modifier(TLFont.mono(12))
                     .foregroundStyle(Color.tlTextSecondary)
                     .lineLimit(3)
                     .multilineTextAlignment(.leading)
 
                 Text(item.createdAt.formatted(date: .abbreviated, time: .shortened))
-                    .font(TLFont.body(10))
+                    .modifier(TLFont.body(10))
                     .foregroundStyle(Color.tlTextSecondary.opacity(0.5))
             }
             .padding(10)

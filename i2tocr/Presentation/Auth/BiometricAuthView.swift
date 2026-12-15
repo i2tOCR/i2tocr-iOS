@@ -158,7 +158,7 @@ struct BiometricAuthView: View {
                         .foregroundStyle(Color.tlPrimaryLight)
 
                     Text("I2TOCR")
-                        .font(TLFont.display(32))
+                        .modifier(TLFont.display(32))
                         .foregroundStyle(Color.tlText)
                 }
                 .padding(.bottom, 64)
@@ -215,11 +215,11 @@ struct BiometricAuthView: View {
                 // Title & subtitle
                 VStack(spacing: 10) {
                     Text("Login to App")
-                        .font(TLFont.display(24))
+                        .modifier(TLFont.display(24))
                         .foregroundStyle(Color.tlText)
 
                     Text("Verify your identity with \(viewModel.biometricLabel)")
-                        .font(TLFont.body(15))
+                        .modifier(TLFont.body(15))
                         .foregroundStyle(Color.tlTextSecondary)
                         .multilineTextAlignment(.center)
                 }
@@ -231,7 +231,7 @@ struct BiometricAuthView: View {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .foregroundStyle(Color.tlError)
                         Text(error)
-                            .font(TLFont.body(14))
+                            .modifier(TLFont.body(14))
                             .foregroundStyle(Color.tlError)
                     }
                     .padding(.horizontal, 24)
@@ -269,7 +269,6 @@ struct BiometricAuthView: View {
                 Spacer()
             }
         }
-        .environment(\.layoutDirection, .rightToLeft)
         .onAppear {
             pulseAnimation = true
             Task { @MainActor in

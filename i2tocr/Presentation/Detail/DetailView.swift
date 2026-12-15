@@ -88,6 +88,23 @@ struct DetailView: View {
                     .scaledToFit()
                     .padding(20)
                     .transition(.scale)
+                    .accessibilityLabel("Scanned image")
+                VStack {
+                    HStack {
+                        Spacer()
+                        Button {
+                            withAnimation { showFullImage = false }
+                        } label: {
+                            Image(systemName: "xmark")
+                                .frame(width: 44, height: 44)
+                                .background(Color.tlSurface2, in: Circle())
+                        }
+                        .foregroundStyle(Color.tlText)
+                        .accessibilityLabel("Close scanned image")
+                    }
+                    Spacer()
+                }
+                .padding(16)
             }
         }
         .navigationBarTitleDisplayMode(.inline)
@@ -100,26 +117,29 @@ struct DetailView: View {
                     Image(systemName: "square.and.arrow.up")
                         .foregroundStyle(Color.tlPrimaryLight)
                 }
+                .accessibilityLabel("Share extracted text")
             }
         }
-        .environment(\.layoutDirection, .rightToLeft)
     }
 
     // MARK: - Image Section
     private var imageSection: some View {
         ZStack(alignment: .bottomTrailing) {
             if let imageData = item.imageData, let uiImage = UIImage(data: imageData) {
-                Image(uiImage: uiImage)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 260)
-                    .clipped()
-                    .onTapGesture {
-                        withAnimation(.spring(duration: 0.4)) {
-                            showFullImage = true
-                        }
+                Button {
+                    withAnimation(.spring(duration: 0.4)) {
+                        showFullImage = true
                     }
+                } label: {
+                    Image(uiImage: uiImage)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 260)
+                        .clipped()
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Enlarge scanned image")
             } else {
                 Rectangle()
                     .fill(Color.tlSurface2)
@@ -133,12 +153,14 @@ struct DetailView: View {
 
             // Expand hint
             Label("Zoom", systemImage: "arrow.up.left.and.arrow.down.right")
-                .font(TLFont.body(11))
+                .modifier(TLFont.body(11))
                 .foregroundStyle(Color.white)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
                 .background(Color.black.opacity(0.55), in: Capsule())
                 .padding(14)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
         }
         .frame(height: 260)
     }
@@ -151,7 +173,7 @@ struct DetailView: View {
                 Image(systemName: item.ocrType == .vision ? "eye.fill" : "server.rack")
                     .font(.system(size: 12))
                 Text(item.ocrType == .vision ? "Vision AI" : "Cloud OCR")
-                    .font(TLFont.body(13))
+                    .modifier(TLFont.body(13))
             }
             .foregroundStyle(Color.tlPrimaryLight)
             .padding(.horizontal, 12)
@@ -162,7 +184,7 @@ struct DetailView: View {
 
             // Date
             Label(item.createdAt.formatted(date: .abbreviated, time: .shortened), systemImage: "clock")
-                .font(TLFont.body(12))
+                .modifier(TLFont.body(12))
                 .foregroundStyle(Color.tlTextSecondary)
         }
     }
@@ -172,7 +194,7 @@ struct DetailView: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
                 Label("Extracted Text", systemImage: "text.alignleft")
-                    .font(TLFont.heading(16))
+                    .modifier(TLFont.heading(16))
                     .foregroundStyle(Color.tlText)
 
                 Spacer()
@@ -185,7 +207,7 @@ struct DetailView: View {
                         Image(systemName: viewModel.isCopied ? "checkmark" : "doc.on.doc")
                             .font(.system(size: 13))
                         Text(viewModel.isCopied ? "Copied" : "Copy")
-                            .font(TLFont.body(13))
+                            .modifier(TLFont.body(13))
                     }
                     .foregroundStyle(viewModel.isCopied ? Color.tlSuccess : Color.tlPrimaryLight)
                     .padding(.horizontal, 12)
@@ -200,7 +222,7 @@ struct DetailView: View {
 
             // Text content
             Text(item.extractedText)
-                .font(TLFont.mono(14))
+                .modifier(TLFont.mono(14))
                 .foregroundStyle(Color.tlText)
                 .lineSpacing(6)
                 .textSelection(.enabled)
@@ -210,7 +232,7 @@ struct DetailView: View {
 
             // Char count
             Text("\(item.extractedText.count) characters · \(item.extractedText.components(separatedBy: .whitespacesAndNewlines).filter { !$0.isEmpty }.count) words")
-                .font(TLFont.body(12))
+                .modifier(TLFont.body(12))
                 .foregroundStyle(Color.tlTextSecondary.opacity(0.6))
         }
     }

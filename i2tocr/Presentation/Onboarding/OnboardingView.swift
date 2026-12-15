@@ -28,7 +28,7 @@ final class OnboardingViewModel: ObservableObject {
             iconColor: .tlPrimary,
             title: "Smart Text Reader",
             subtitle: "I2TOCR",
-            description: "Using artificial intelligence, extract text from any image in less than a few seconds"
+            description: "Extract printed text from a photo or an image you import. Copy the result or find it again in your scan history."
         ),
         OnboardingPage(
             systemIcon: "eye.fill",
@@ -101,7 +101,7 @@ struct OnboardingView: View {
                     Button("Skip") {
                         router.finishOnboarding()
                     }
-                    .font(TLFont.body(15))
+                    .modifier(TLFont.body(15))
                     .foregroundStyle(Color.tlTextSecondary)
                     .padding(.horizontal, 24)
                     .padding(.top, 16)
@@ -115,7 +115,6 @@ struct OnboardingView: View {
                     }
                 }
                 .tabViewStyle(.page(indexDisplayMode: .never))
-                .environment(\.layoutDirection, .leftToRight)
                 .animation(.spring(duration: 0.5), value: viewModel.currentPage)
 
                 // Bottom controls
@@ -132,7 +131,6 @@ struct OnboardingView: View {
                                 .animation(.spring(duration: 0.4), value: viewModel.currentPage)
                         }
                     }
-                    .environment(\.layoutDirection, .leftToRight)
 
                     // Action button
                     Button {
@@ -153,7 +151,6 @@ struct OnboardingView: View {
                 .padding(.bottom, 48)
             }
         }
-        .environment(\.layoutDirection, .rightToLeft)
     }
 }
 
@@ -161,8 +158,19 @@ struct OnboardingView: View {
 struct OnboardingPageView: View {
     let page: OnboardingPage
     @State private var appeared = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        GeometryReader { geometry in
+            ScrollView {
+                pageContent.frame(minHeight: geometry.size.height)
+            }
+        }
+        .onAppear { appeared = true }
+        .onDisappear { appeared = false }
+    }
+
+    private var pageContent: some View {
         VStack(spacing: 32) {
             Spacer()
 
@@ -181,25 +189,26 @@ struct OnboardingPageView: View {
                     .foregroundStyle(page.iconColor)
                     .symbolEffect(.bounce, value: appeared)
             }
+            .accessibilityHidden(true)
             .scaleEffect(appeared ? 1 : 0.6)
             .opacity(appeared ? 1 : 0)
-            .animation(.spring(duration: 0.7, bounce: 0.4), value: appeared)
+            .animation(reduceMotion ? nil : .spring(duration: 0.7, bounce: 0.4), value: appeared)
 
             // Text
             VStack(spacing: 12) {
                 Text(page.subtitle)
-                    .font(TLFont.body(14))
+                    .modifier(TLFont.body(14))
                     .foregroundStyle(page.iconColor)
                     .tracking(2)
                     .textCase(.uppercase)
 
                 Text(page.title)
-                    .font(TLFont.display(30))
+                    .modifier(TLFont.display(30))
                     .foregroundStyle(Color.tlText)
                     .multilineTextAlignment(.center)
 
                 Text(page.description)
-                    .font(TLFont.body(16))
+                    .modifier(TLFont.body(16))
                     .foregroundStyle(Color.tlTextSecondary)
                     .multilineTextAlignment(.center)
                     .lineSpacing(6)
@@ -208,15 +217,9 @@ struct OnboardingPageView: View {
             }
             .offset(y: appeared ? 0 : 30)
             .opacity(appeared ? 1 : 0)
-            .animation(.easeOut(duration: 0.6).delay(0.2), value: appeared)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.6).delay(0.2), value: appeared)
 
             Spacer()
-        }
-        .onAppear {
-            appeared = true
-        }
-        .onDisappear {
-            appeared = false
         }
     }
 }

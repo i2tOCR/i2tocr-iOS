@@ -24,31 +24,39 @@ struct SideMenuView: View {
             // Menu Panel
             if isOpen {
                 HStack {
-                    Spacer()
-                    menuPanel
-                        .frame(width: 280)
+                    Spacer(minLength: 24)
+                    ScrollView { menuPanel }
+                        .frame(maxWidth: 340)
+                        .background(Color.tlSurface)
                         .transition(.move(edge: .trailing))
                 }
             }
         }
         .animation(.spring(duration: 0.4, bounce: 0.1), value: isOpen)
-        .environment(\.layoutDirection, .rightToLeft)
     }
 
     private var menuPanel: some View {
         VStack(alignment: .leading, spacing: 0) {
             // Header
             VStack(alignment: .leading, spacing: 6) {
-                Image(systemName: "doc.viewfinder")
-                    .font(.system(size: 36, weight: .light))
-                    .foregroundStyle(Color.tlPrimaryLight)
+                HStack {
+                    Image(systemName: "doc.viewfinder")
+                        .font(.system(size: 36, weight: .light))
+                        .foregroundStyle(Color.tlPrimaryLight)
+                        .accessibilityHidden(true)
+                    Spacer()
+                    Button(action: close) {
+                        Image(systemName: "xmark").frame(width: 44, height: 44)
+                    }
+                    .accessibilityLabel("Close OCR settings")
+                }
 
                 Text("I2TOCR")
-                    .font(TLFont.display(22))
+                    .modifier(TLFont.display(22))
                     .foregroundStyle(Color.tlText)
 
                 Text("Settings")
-                    .font(TLFont.body(13))
+                    .modifier(TLFont.body(13))
                     .foregroundStyle(Color.tlTextSecondary)
             }
             .padding(.top, 70)
@@ -63,7 +71,7 @@ struct SideMenuView: View {
             // OCR Mode Section
             VStack(alignment: .leading, spacing: 12) {
                 Text("OCR engine")
-                    .font(TLFont.body(12))
+                    .modifier(TLFont.body(12))
                     .foregroundStyle(Color.tlTextSecondary)
                     .tracking(1)
                     .padding(.horizontal, 24)
@@ -81,24 +89,30 @@ struct SideMenuView: View {
                 }
 
                 Text("Cloud OCR sends the selected image to the I2TOCR server for text recognition.")
-                    .font(TLFont.body(12))
+                    .modifier(TLFont.body(12))
                     .foregroundStyle(Color.tlTextSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 24)
             }
 
-            Spacer()
-
-            // Version
-            Text("V 1.0.0")
-                .font(TLFont.body(12))
-                .foregroundStyle(Color.tlTextSecondary.opacity(0.5))
+            Link("Privacy policy", destination: URL(string: "https://bardouei.space/i2t/privacy-policy.html")!)
+                .frame(minHeight: 44)
                 .padding(.horizontal, 24)
-                .padding(.bottom, 40)
+                .padding(.top, 12)
+            Link("Support", destination: URL(string: "https://bardouei.space/i2t/support.html")!)
+                .frame(minHeight: 44)
+                .padding(.horizontal, 24)
+            if let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
+               let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String {
+                Text("Version \(version) (build \(build))")
+                    .modifier(TLFont.body(12))
+                    .foregroundStyle(Color.tlTextSecondary)
+                    .padding(.horizontal, 24)
+                    .padding(.top, 12)
+                    .padding(.bottom, 40)
+            }
         }
         .frame(maxHeight: .infinity)
-        .background(Color.tlSurface)
-        .ignoresSafeArea()
     }
 
     private func close() {
@@ -129,12 +143,12 @@ struct OCRModeRow: View {
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(mode.label)
-                        .font(TLFont.heading(15))
+                        .modifier(TLFont.heading(15))
                         .foregroundStyle(isSelected ? Color.tlText : Color.tlTextSecondary)
 
                     Text(mode == .vision ? "On device" : "Server")
-                        .font(TLFont.body(12))
-                        .foregroundStyle(Color.tlTextSecondary.opacity(0.7))
+                        .modifier(TLFont.body(12))
+                        .foregroundStyle(Color.tlTextSecondary)
                 }
 
                 Spacer()

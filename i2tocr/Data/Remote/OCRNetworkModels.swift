@@ -29,7 +29,7 @@ enum OCRError: LocalizedError {
 }
 
 enum OCRCloudAPI {
-    static let endpoint = URL(string: "https://217.179.5.30/i2t/api/ocr/sync")!
+    static let endpoint = URL(string: "https://bardouei.space/i2t/api/ocr/sync")!
     private static let maxImageBytes = 10 * 1024 * 1024
 
     static func request(image: UIImage) throws -> URLRequest {

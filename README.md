@@ -1,6 +1,6 @@
 # I2TOCR for iOS
 
-Scan a photo or import an image, extract the text, and revisit earlier scans. The app is built with SwiftUI and SwiftData. This repository contains the iOS source. You can also [try the free web version](https://217.179.5.30/i2t/).
+Scan a photo or import an image, extract the text, and revisit earlier scans. The app is built with SwiftUI and SwiftData. This repository contains the iOS source. You can also [try the free web version](https://bardouei.space/i2t/).
 
 ## Choose a recognition engine
 

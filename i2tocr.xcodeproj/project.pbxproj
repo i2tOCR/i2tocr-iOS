@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		D1512C030000000000000002 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = D1512C030000000000000001 /* PrivacyInfo.xcprivacy */; };
 		1DE42284303764B2001C14F2 /* AppAssets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1DE42283303764B2001C14F2 /* AppAssets.xcassets */; };
 		265F9F292F0A9ECF00513E35 /* HomeViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 265F9F282F0A9ECC00513E35 /* HomeViewModelTests.swift */; };
 		265F9F2B2F0A9EDE00513E35 /* OCRRepositoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 265F9F2A2F0A9EDC00513E35 /* OCRRepositoryTests.swift */; };
@@ -56,6 +57,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		D1512C030000000000000001 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		1DE4228230374418001C14F2 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		1DE42283303764B2001C14F2 /* AppAssets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = AppAssets.xcassets; sourceTree = "<group>"; };
 		265F9F282F0A9ECC00513E35 /* HomeViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeViewModelTests.swift; sourceTree = "<group>"; };
@@ -251,6 +253,7 @@
 			isa = PBXGroup;
 			children = (
 				26DC616E2EE092C10037DB26 /* Info.plist */,
+				D1512C030000000000000001 /* PrivacyInfo.xcprivacy */,
 				26ACFD7C2FB5C5DA009CAE8B /* Core */,
 				265F9F142F0A985E00513E35 /* Data */,
 				265F9F132F0A984400513E35 /* Domain */,
@@ -397,6 +400,7 @@
 			isa = PBXResourcesBuildPhase;
 			files = (
 				1DE42284303764B2001C14F2 /* AppAssets.xcassets in Resources */,
+				D1512C030000000000000002 /* PrivacyInfo.xcprivacy in Resources */,
 				4DA9BF502C41874900C5D1F0 /* Base in Resources */,
 			);
 		};
@@ -612,14 +616,13 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 10;
+				CURRENT_PROJECT_VERSION = 12;
 				DEVELOPMENT_TEAM = U848A2NDHM;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = i2tocr/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = I2TOCR;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.books";
-				INFOPLIST_KEY_NSCameraUsageDescription = "This app needs camera access to capture select images for OCR processing";
-				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "This app needs access to photo library to select images for OCR processing";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Take a photo of printed text so I2TOCR can extract the text.";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
 				INFOPLIST_KEY_UIStatusBarStyle = UIStatusBarStyleDarkContent;
@@ -650,14 +653,13 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 10;
+				CURRENT_PROJECT_VERSION = 12;
 				DEVELOPMENT_TEAM = U848A2NDHM;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = i2tocr/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = I2TOCR;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.books";
-				INFOPLIST_KEY_NSCameraUsageDescription = "This app needs camera access to capture select images for OCR processing";
-				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "This app needs access to photo library to select images for OCR processing";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Take a photo of printed text so I2TOCR can extract the text.";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
 				INFOPLIST_KEY_UIStatusBarStyle = UIStatusBarStyleDarkContent;

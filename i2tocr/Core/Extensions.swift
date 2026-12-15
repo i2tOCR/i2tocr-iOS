@@ -45,18 +45,32 @@ extension Color {
 }
 
 // MARK: - Typography
-struct TLFont {
-    static func display(_ size: CGFloat) -> Font {
-        .system(size: size, weight: .bold, design: .rounded)
+struct TLFont: ViewModifier {
+    @ScaledMetric private var size: CGFloat
+    private let weight: Font.Weight
+    private let design: Font.Design
+
+    private init(_ size: CGFloat, weight: Font.Weight, design: Font.Design, relativeTo style: Font.TextStyle) {
+        _size = ScaledMetric(wrappedValue: size, relativeTo: style)
+        self.weight = weight
+        self.design = design
     }
-    static func heading(_ size: CGFloat) -> Font {
-        .system(size: size, weight: .semibold, design: .rounded)
+
+    func body(content: Content) -> some View {
+        content.font(.system(size: size, weight: weight, design: design))
     }
-    static func body(_ size: CGFloat) -> Font {
-        .system(size: size, weight: .regular, design: .rounded)
+
+    static func display(_ size: CGFloat) -> Self {
+        Self(size, weight: .bold, design: .rounded, relativeTo: .title)
     }
-    static func mono(_ size: CGFloat) -> Font {
-        .system(size: size, weight: .regular, design: .monospaced)
+    static func heading(_ size: CGFloat) -> Self {
+        Self(size, weight: .semibold, design: .rounded, relativeTo: .headline)
+    }
+    static func body(_ size: CGFloat) -> Self {
+        Self(size, weight: .regular, design: .rounded, relativeTo: .body)
+    }
+    static func mono(_ size: CGFloat) -> Self {
+        Self(size, weight: .regular, design: .monospaced, relativeTo: .body)
     }
 }
 
@@ -87,7 +101,7 @@ struct GlassCardModifier: ViewModifier {
 struct PrimaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(TLFont.heading(16))
+            .modifier(TLFont.heading(16))
             .foregroundStyle(Color.white)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 16)

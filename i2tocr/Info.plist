@@ -34,11 +34,7 @@
     
     <!-- ========== CAMERA USAGE ========== -->
     <key>NSCameraUsageDescription</key>
-    <string>This app needs camera access to capture images for text extraction</string>
-    
-    <!-- ========== PHOTO LIBRARY USAGE ========== -->
-    <key>NSPhotoLibraryUsageDescription</key>
-    <string>This app needs photo library access to select images for text extraction</string>
+    <string>Take a photo of printed text so I2TOCR can extract the text.</string>
     
     <!-- ========== FACE ID USAGE ========== -->
     <key>NSFaceIDUsageDescription</key>

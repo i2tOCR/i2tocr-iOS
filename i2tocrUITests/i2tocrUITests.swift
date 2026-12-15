@@ -27,6 +27,23 @@ final class i2tocrUITests: XCTestCase {
         XCTAssertFalse(app.buttons["New scan"].exists)
     }
 
+    func testCloudOCRExplainsUploadBeforeOpeningPhotoPicker() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--test-empty-home"]
+        app.launch()
+        XCTAssertTrue(app.buttons["OCR settings"].waitForExistence(timeout: 8))
+        app.buttons["OCR settings"].tap()
+        app.buttons["Cloud OCR"].tap()
+        app.buttons["New scan"].tap()
+        app.buttons["Gallery"].tap()
+
+        let consent = app.alerts["Use Cloud OCR?"]
+        XCTAssertTrue(consent.waitForExistence(timeout: 5))
+        XCTAssertTrue(consent.buttons["Use on-device OCR"].exists)
+        consent.buttons["Cancel"].tap()
+        XCTAssertTrue(app.staticTexts["No scans yet"].exists)
+    }
+
     func testLaunchPerformance() {
         let app = XCUIApplication()
         app.launchArguments = ["-hasSeenOnboarding", "NO"]
