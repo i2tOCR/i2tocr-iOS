@@ -14,7 +14,7 @@ struct OCRItem: Identifiable, Sendable {
     let ocrType: OCRType
     let imageData: Data?
 
-    enum OCRType: String, Sendable {
+    enum OCRType: String, CaseIterable, Sendable {
         case vision = "vision"
         case server = "server"
     }

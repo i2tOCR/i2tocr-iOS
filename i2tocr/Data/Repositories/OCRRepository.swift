@@ -7,7 +7,6 @@
 
 import Foundation
 import SwiftData
-import SwiftUI
 
 @ModelActor
 actor OCRRepository: OCRRepositoryProtocol {
@@ -22,7 +21,7 @@ actor OCRRepository: OCRRepositoryProtocol {
             imageData: item.imageData
         )
         modelContext.insert(model)
-        try modelContext.save()
+        try commit()
     }
 
     // MARK: - Fetch All
@@ -51,6 +50,15 @@ actor OCRRepository: OCRRepositoryProtocol {
         for model in models {
             modelContext.delete(model)
         }
-        try modelContext.save()
+        try commit()
+    }
+
+    private func commit() throws {
+        do {
+            try modelContext.save()
+        } catch {
+            modelContext.rollback()
+            throw error
+        }
     }
 }
