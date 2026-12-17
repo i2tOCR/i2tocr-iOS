@@ -7,3 +7,20 @@
 *.xcdatamodeld/**/
 *.xcode/
 i2tocr.xcworkspace
+
+# Operating system files
+._*
+Thumbs.db
+desktop.ini
+
+# Local project snapshots
+/.local-work-*/
+
+# Xcode and Swift
+xcuserdata/
+*.xcuserstate
+DerivedData/
+.build/
+*.p8
+*.p12
+*.mobileprovision
