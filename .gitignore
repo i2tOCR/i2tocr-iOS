@@ -24,3 +24,6 @@ DerivedData/
 *.p8
 *.p12
 *.mobileprovision
+
+# Local recovery and backup files
+.codex-recovery/
